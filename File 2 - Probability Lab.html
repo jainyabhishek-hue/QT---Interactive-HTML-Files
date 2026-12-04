@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probability Lab</title>
+<style>
+
+:root{--navy:#153b61;--blue:#286db2;--pink:#cf3978;--teal:#087e72;--gold:#d79a25;--ink:#18283a;--muted:#5d6f84;--line:#d3deea;--green:#167b49;--red:#b93440}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#0d2540;font-family:"Segoe UI",Arial,Helvetica,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer;border:0}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin:-540px 0 0 -960px;transform-origin:center center;background:#f3f7fb;display:flex;flex-direction:column;overflow:hidden}
+
+/* header */
+#top{height:96px;flex:none;background:var(--navy);color:#fff;display:flex;align-items:center;padding:0 36px;gap:28px}
+.brand{font-size:36px;font-weight:800;letter-spacing:.05em;white-space:nowrap}
+#tabs{display:flex;gap:8px;flex:1;justify-content:center}
+.tab{display:flex;align-items:center;gap:10px;background:#ffffff14;color:#d7e6f6;border-radius:14px;padding:9px 11px;font-size:27px;font-weight:800;white-space:nowrap}.tab .nm{display:none}.tab.on .nm{display:inline;padding-right:8px}
+.tab i{font-style:normal;width:42px;height:42px;border-radius:11px;background:#ffffff26;display:grid;place-items:center;font-size:27px}
+.tab.on{background:#fff;color:var(--navy)}.tab.on i{background:var(--pink);color:#fff}
+#fs{width:64px;height:64px;border-radius:16px;background:#ffffff1f;color:#fff;font-size:34px}
+#prog{height:8px;flex:none;background:#0e2d4c}#fill{height:100%;width:0;background:var(--pink);transition:width .3s}
+
+/* stage bar */
+#bar{height:92px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 50px}
+.kick{font-size:30px;font-weight:800;letter-spacing:.1em;color:var(--pink);text-transform:uppercase}
+#pills{display:flex;gap:12px}
+.pill{font-size:30px;font-weight:800;padding:11px 26px;border-radius:40px;background:#e3eaf2;color:#667a90}
+.pill.done{background:#e1f3e8;color:var(--green)}.pill.on{background:var(--blue);color:#fff}
+
+/* pane */
+#pane{flex:1;min-height:0;padding:4px 60px;overflow:hidden;display:flex;flex-direction:column}
+#pane.in{animation:fade .35s}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+#foot{height:112px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 50px}
+.nav{font-size:38px;font-weight:800;padding:0 44px;height:84px;border-radius:20px}
+.nav.back{background:#e3eaf2;color:var(--navy)}.nav.next{background:var(--pink);color:#fff}
+.nav:disabled{opacity:.35;cursor:default}
+.keyhint{font-size:24px;color:var(--muted)}
+
+/* common bits */
+.or{color:var(--pink)}.and{color:var(--teal)}
+i{font-family:"Cambria Math","Times New Roman",Georgia,serif}
+.qwrap{flex:1;display:flex;flex-direction:column;justify-content:center;gap:34px}
+.qtext{font-size:76px;font-weight:800;line-height:1.14;color:var(--navy);text-align:center}
+.qtext b{color:var(--pink)}
+.qnote{font-size:40px;color:var(--muted);text-align:center;font-weight:700}
+.cards{display:flex;gap:34px;width:100%;justify-content:center;align-items:stretch}
+.card{border-radius:28px;padding:22px 30px;background:#fff;border:4px solid var(--line);text-align:center;box-shadow:0 8px 24px #153b6112}
+.c-blue{border-color:#9fc1e6;background:#f2f8ff}.c-pink{border-color:#eeb1c9;background:#fff4f8}.c-teal{border-color:#97d3cb;background:#f0faf8}
+.cardtitle{font-size:46px;font-weight:800;color:var(--navy);margin-bottom:8px}
+.big-emoji{font-size:118px;line-height:1.15;letter-spacing:.04em}
+.tag{font-size:32px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.btn{font-size:36px;font-weight:800;padding:16px 38px;border-radius:18px;background:var(--blue);color:#fff}
+.btn.ghost{background:#e3eaf2;color:var(--navy)}.btn:disabled{opacity:.35;cursor:default}
+.box{flex:1;display:flex;flex-direction:column;justify-content:center;gap:26px}
+.msg{min-height:58px;font-size:40px;font-weight:800;text-align:center;color:var(--teal)}.msg.warn{color:#9a5b00}
+.gb{font-size:48px;font-weight:800;padding:14px 38px;border-radius:20px;display:inline-block}
+.gb.ok{background:#e5f6ec;color:var(--green)}.gb.no{background:#fbe9ea;color:var(--red)}
+.center{text-align:center}
+
+/* think */
+.think{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;text-align:center}
+.bubble{font-size:76px;font-weight:800;color:var(--navy);line-height:1.15;background:#fff9e8;border:5px solid #f0d99a;border-radius:36px;padding:30px 54px;max-width:1750px}
+.tsub{font-size:58px;font-weight:800;color:var(--blue)}
+.opts{display:flex;gap:28px;justify-content:center}
+.opt{font-weight:800;padding:24px 50px;border-radius:26px;background:#fff;border:5px solid var(--line);color:var(--ink);min-width:280px}
+.opt.sel{border-color:var(--gold);background:#fff4d6;color:#7a520b}
+.opt.ok{border-color:var(--green);background:#e5f6ec;color:var(--green)}
+.opt.bad{border-color:var(--red);background:#fbe9ea;color:var(--red)}
+.opt:disabled{cursor:default}
+
+/* explore: tiles */
+.tiles{display:flex;gap:18px;justify-content:center}
+.tile{position:relative;width:206px;height:206px;border-radius:26px;background:#fff;border:5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tile span{font-size:94px;line-height:1.05}.tile b{font-size:42px;color:var(--navy)}
+.tile.on{border-color:var(--green);background:#e6f6ec;animation:pop .4s}
+.tile.on::after{content:"✔";position:absolute;top:-6px;right:8px;font-size:44px;color:var(--green)}
+.counter{display:flex;align-items:center;justify-content:center;gap:36px;font-size:54px;font-weight:800;color:var(--navy)}
+.counter b{font-size:140px;line-height:1;color:var(--blue);min-width:150px;text-align:center}
+
+/* explore: outfit table */
+.split{display:flex;gap:60px;align-items:center;justify-content:center;flex:1}
+.grid2{display:grid;grid-template-columns:230px 410px 410px;gap:12px}
+.gh{font-size:44px;font-weight:800;color:var(--navy);display:flex;align-items:center;justify-content:center;background:#e8f0f9;border-radius:16px;height:96px}
+.gh.r{height:150px}
+.cell{height:150px;font-size:42px;font-weight:800;border-radius:20px;border:5px dashed #b9c8d9;background:#fff;color:#9aa9ba}
+.cell.on{border:5px solid var(--green);background:#e6f6ec;color:var(--navy);animation:pop .4s}
+.side{display:flex;flex-direction:column;align-items:center;gap:18px}
+.lbl{font-size:48px;font-weight:800;color:var(--navy)}
+.bignum{font-size:170px;font-weight:800;color:var(--blue);line-height:1}.bignum small{font-size:84px;color:var(--muted)}
+
+/* explore: steppers */
+.step{display:flex;align-items:center;justify-content:center;gap:18px;font-size:40px;font-weight:700;margin:8px 0}
+.step span{width:190px;text-align:right;color:var(--navy)}
+.step button{width:80px;height:80px;border-radius:20px;background:#e3eaf2;color:var(--navy);font-size:54px;font-weight:800;line-height:1}
+.step b{width:84px;font-size:76px;color:var(--blue);text-align:center}
+.prod{font-size:84px;font-weight:800;color:var(--navy);line-height:1.1}
+.orbadge{align-self:center;width:110px;height:110px;border-radius:50%;background:var(--pink);color:#fff;font-size:44px;font-weight:800;display:grid;place-items:center;flex:none}
+.totalbar{text-align:center;font-size:84px;font-weight:800;color:var(--navy);background:#fff;border:5px solid var(--blue);border-radius:28px;padding:10px}
+.totalbar b{color:var(--blue)}
+
+/* permutation / combination explore */
+.prow{display:flex;align-items:center;gap:20px;margin:12px 0}
+.role{font-size:44px;font-weight:800;color:var(--navy);width:420px;white-space:nowrap}
+.stu{width:128px;height:128px;border-radius:50%;font-size:72px;font-weight:800;background:#fff;border:6px solid #b9cbe0;color:var(--navy)}
+.stu.sel{background:var(--blue);color:#fff;border-color:var(--blue)}.stu:disabled{opacity:.22;cursor:not-allowed}
+.lgrid{display:grid;grid-template-columns:repeat(2,330px);gap:16px}
+.lgrid.one{grid-template-columns:330px}
+.slot{height:116px;border-radius:20px;border:5px dashed #b9c8d9;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:800;color:#9aa9ba;background:#fff}
+.slot.on{border:5px solid var(--green);background:#e6f6ec;color:var(--navy)}.slot.new{animation:pop .5s}
+.chip{font-size:44px;font-weight:800;background:#e8f1fb;color:#1b568e;border-radius:14px;padding:6px 18px}
+.chips{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+
+/* answer */
+.ans{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center}
+.eq{font-size:150px;font-weight:800;color:var(--navy);line-height:1.05}
+.eq.m{font-size:100px}
+.rule{font-size:62px;font-weight:800;color:var(--teal)}
+.grp{background:#fff;border:4px solid #97d3cb;border-radius:24px;padding:14px 24px;text-align:center;flex:1}
+.grp .gt{font-size:60px;font-weight:800;color:var(--navy)}.grp .gp{font-size:40px;font-weight:700;color:var(--muted);display:flex;gap:26px;justify-content:center}
+
+/* try */
+.try{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px;text-align:center}
+.tq{font-size:66px;font-weight:800;color:var(--navy);line-height:1.15;max-width:1750px}
+.ts{font-size:56px;font-weight:800;color:var(--pink)}
+.work{font-size:62px;font-weight:800;color:var(--green);min-height:150px;display:flex;align-items:center}
+
+/* maths */
+.math{font-family:"Cambria Math","Times New Roman",Georgia,serif;color:var(--navy);text-align:center}
+.math i{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em}
+.frac>span:first-child{border-bottom:.055em solid currentColor;padding:0 .18em .05em}
+.frac>span:last-child{padding:.05em .18em 0}
+.npr{display:inline-flex;align-items:center;white-space:nowrap}
+.npr sup,.npr sub{font-size:.58em;line-height:0;position:relative}
+.npr sup{top:-.5em;margin-right:.04em}.npr sub{top:.38em;margin-left:.04em}
+.cut{color:var(--pink);text-decoration:line-through;text-decoration-thickness:.07em}
+.fcard{background:#fff;border:4px solid #c9d8ea;border-radius:28px;padding:14px 40px}
+.sl{flex:1;max-width:220px;border-radius:22px;border:5px dashed #b9c8d9;background:#fff;padding:10px 4px;text-align:center}
+.sl small{display:block;font-size:28px;font-weight:700;color:var(--muted)}
+.sl b{display:block;font-size:92px;line-height:1.1;color:#9aa9ba}
+.sl.on{border:5px solid var(--blue);background:#eef5fd}.sl.on b{color:var(--blue)}
+.slots{display:flex;align-items:center;justify-content:center;gap:10px}
+.times{font-size:56px;font-weight:800;color:var(--muted)}
+.cs{width:300px;border-radius:26px;border:5px dashed #b9c8d9;background:#fff;text-align:center;padding:8px 0}
+.cs.on{border:5px solid var(--blue);background:#eef5fd}.cs.next{border-color:var(--pink);background:#fff4f8;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px #cf397822}}
+.cs small{display:block;font-size:34px;font-weight:800;color:var(--navy)}
+.cs b{display:block;font-size:104px;line-height:1.05;color:#9aa9ba}.cs.on b{color:var(--blue)}
+.cs em{display:block;font-style:normal;font-size:30px;font-weight:700;color:var(--muted);min-height:36px}
+.dg{width:76px;height:76px;border-radius:16px;background:var(--navy);color:#fff;font-size:52px;font-weight:800;display:grid;place-items:center}
+.chhead{display:flex;align-items:center;justify-content:center;gap:16px;font-size:48px;font-weight:800;color:var(--navy)}
+.cond{color:var(--pink)}
+
+/* extras */
+.why{font-size:38px;font-weight:700;color:var(--muted);max-width:1600px;line-height:1.2}
+.workc{flex-direction:column;gap:14px;font-size:62px;font-weight:800;color:var(--green);display:flex;align-items:center;justify-content:center;min-height:150px}
+.advbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding-top:2px}
+.advq{font-size:58px;font-weight:800;color:var(--navy);line-height:1.12;text-align:center}.advq b{color:var(--pink)}
+.stp{display:flex;align-items:center;gap:26px;background:#fff;border:4px solid #c9d8ea;border-radius:22px;padding:8px 26px;animation:fade .35s}
+.stp.last{background:#e6f6ec;border-color:var(--green)}
+.tg{font-size:28px;font-weight:800;color:#fff;background:var(--blue);border-radius:30px;padding:6px 20px;white-space:nowrap}
+.stp.last .tg{background:var(--green)}
+.stp .math{font-size:56px;text-align:left}
+.advbtn{display:flex;gap:18px;justify-content:center;margin-top:auto;padding-bottom:6px}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:22px;flex:1;padding:10px 0 14px}
+.rc{border-radius:26px;padding:16px 26px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.rc h4{font-size:54px;font-weight:800;color:var(--navy)}.rc p{font-size:36px;font-weight:700;color:var(--muted)}.rc .math{font-size:52px}
+.trow{display:grid;grid-template-columns:600px 1fr;align-items:center;background:#fff;border:4px solid #c9d8ea;border-radius:20px;padding:6px 26px}
+.trow b{font-size:42px;color:var(--navy)}.trow .math{font-size:50px;text-align:left}
+/* rotate notice */
+#rotate{display:none;position:fixed;inset:0;background:#0d2540;color:#fff;z-index:9;align-items:center;justify-content:center;flex-direction:column;gap:16px;font-size:34px;font-weight:800;text-align:center}
+@media (orientation:portrait){#rotate{display:flex}}
+
+/* case-lab extras */
+.tgrid{display:grid;gap:10px;justify-content:center}
+.tl{position:relative;width:118px;height:118px;border-radius:20px;background:#fff;border:5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tl span{font-size:56px;line-height:1}.tl small{font-size:22px;font-weight:700;color:var(--muted)}
+.tl.bad{border-color:#e6a0a6;background:#fdeff0}.tl.tc{border-color:#9fc1e6;background:#f2f8ff}.tl.te{border-color:#eeb1c9;background:#fff4f8}.tl.tp{border-color:#e3cf9a;background:#fff9e8}
+.tl.on{border-color:var(--green);background:#e6f6ec;animation:pop .4s;box-shadow:0 0 0 6px #167b4933}
+.tl.on::after{content:"✔";position:absolute;top:-8px;right:4px;font-size:34px;color:var(--green)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stc{background:#fff;border:4px solid var(--line);border-radius:22px;text-align:center;padding:6px 8px}
+.stc small{display:block;font-size:28px;font-weight:700;color:var(--muted)}.stc b{font-size:60px;color:var(--blue);line-height:1.15}
+.stc.th b{color:var(--pink)}
+.stl{width:230px;height:170px;border-radius:22px;background:#fff;border:5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.stl small{font-size:28px;font-weight:800;color:var(--muted)}.stl b{font-size:96px;line-height:1.05;color:var(--navy)}
+.stl.hl{border-color:var(--pink);background:#fff4f8}.stl.hl b{color:var(--pink)}
+.srow{display:flex;gap:16px;justify-content:center}
+.pt{font-size:36px;font-weight:800;padding:14px 26px;border-radius:18px;background:#fff;border:4px solid var(--line);color:var(--ink)}
+.pt.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.gridc{display:grid;grid-template-columns:240px 330px 330px 330px;gap:10px}
+.gridc .gh{height:84px;font-size:38px}.gridc .gh.r{height:104px}
+.gridc .cell{height:104px;font-size:44px;line-height:1.05}.gridc .cell small{display:block;font-size:28px;font-weight:700;color:var(--muted)}
+.bars{display:flex;flex-direction:column;gap:10px;text-align:left}
+.bar{display:grid;grid-template-columns:270px 1fr 80px;align-items:center;gap:14px;font-size:40px;font-weight:800;color:var(--navy)}
+.bar i{display:block;height:36px;border-radius:10px;background:var(--blue);font-style:normal}
+.bar.pk i{background:var(--pink)}.bar b{color:var(--blue);text-align:right}
+.tr2{display:grid;grid-template-columns:640px 1fr;align-items:center;background:#fff;border:4px solid #c9d8ea;border-radius:20px;padding:8px 26px}
+.tr2 b{font-size:40px;color:var(--navy);display:block}.tr2 small{font-size:30px;font-weight:700;color:var(--muted)}
+.tr2 .math{font-size:48px;text-align:left}
+
+/* distribution-lab extras */
+.pill{font-size:28px;padding:10px 22px}
+.math sup,.math sub{font-size:.62em;line-height:0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;border-radius:10px;background:#c9d8ea;outline:none;margin:14px 0 10px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:54px;height:54px;border-radius:50%;background:var(--pink);border:7px solid #fff;box-shadow:0 3px 12px #0005;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:40px;height:40px;border-radius:50%;background:var(--pink);border:7px solid #fff;cursor:pointer}
+.rng .t{display:flex;justify-content:space-between;align-items:baseline;font-size:40px;font-weight:800;color:var(--navy)}
+.rng .t b{font-size:58px;color:var(--blue)}
+.cbox{background:#fff;border:4px solid var(--line);border-radius:26px;padding:8px;flex:none}
+.xrow{display:flex;gap:28px;align-items:center;flex:1;min-height:0}
+.xside{flex:1;display:flex;flex-direction:column;gap:12px;justify-content:center}
+.stats2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats2 .stc b{font-size:56px}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.qrow{display:flex;gap:28px;flex:1;min-height:0;align-items:flex-start;padding-top:6px}
+.qvis{flex:none;width:830px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.qsteps{flex:1;display:flex;flex-direction:column;gap:6px}
+.qsteps .stp .math{font-size:38px;text-align:left}
+.qsteps .stp{padding-top:4px;padding-bottom:4px}
+.qsteps .advbtn{margin-top:6px;justify-content:flex-start;padding:0}
+.leg{display:flex;gap:34px;justify-content:center;font-size:30px;font-weight:700;color:var(--muted)}
+.leg span::before{content:"";display:inline-block;width:26px;height:26px;border-radius:6px;background:var(--blue);margin-right:10px;vertical-align:-3px}
+.leg span.th::before{background:var(--pink);border-radius:50%}
+.seq{display:flex;gap:6px;justify-content:center;margin:4px 0}
+.seq span{width:50px;height:50px;border-radius:12px;font-size:30px;font-weight:800;display:grid;place-items:center;color:#fff}
+.seq .s{background:var(--green)}.seq .f{background:#aab8c8}
+.calc{min-height:196px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.calc .math{font-size:36px}
+.tbl{display:grid;grid-template-columns:290px repeat(3,1fr);gap:10px}
+.tbl>div{background:#fff;border:4px solid var(--line);border-radius:18px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;color:var(--navy);font-size:36px;padding:4px 12px;min-height:86px}
+.tbl .h{background:var(--navy);color:#fff;font-size:44px;border-color:var(--navy)}.tbl .r{background:#e8f0f9;font-size:34px}
+.cn{display:flex;align-items:center;justify-content:center;gap:12px}
+.cn .nd{font-size:58px;font-weight:800;padding:14px 20px;border-radius:24px;color:#fff;width:390px;text-align:center}
+.cn .ar{width:720px;text-align:center;font-size:42px;font-weight:800;color:var(--navy)}
+.arw{position:relative;height:10px;background:var(--pink);border-radius:6px;margin:14px 34px 0 0}
+.arw::after{content:"";position:absolute;right:-30px;top:-14px;border-left:34px solid var(--pink);border-top:19px solid transparent;border-bottom:19px solid transparent}
+.shp{width:560px;border-radius:28px;background:#fff;border:5px solid var(--line);padding:10px 10px 6px;text-align:center}
+.shp.sel{border-color:var(--gold);background:#fff4d6}.shp.ok{border-color:var(--green);background:#e5f6ec}.shp.bad{border-color:var(--red);background:#fbe9ea}
+.shp b{font-size:44px;color:var(--navy);display:block}
+.scn{font-size:70px;font-weight:800;color:var(--navy);line-height:1.15;text-align:center;background:#fff;border:5px solid var(--line);border-radius:34px;padding:30px 50px;max-width:1750px}
+.scn b{color:var(--pink)}
+.cmp{display:grid;grid-template-columns:230px 1fr 1fr;gap:10px;flex:1;align-content:center}
+.cmp>div{background:#fff;border:4px solid var(--line);border-radius:20px;display:flex;align-items:center;justify-content:center;min-height:86px;padding:2px 12px;text-align:center}
+.cmp .cl{background:#e8f0f9;font-size:34px;font-weight:800;color:var(--navy);line-height:1.1}
+.cmp .cb{background:var(--blue);border-color:var(--blue);color:#fff;flex-direction:column;font-size:40px;font-weight:800;line-height:1.15}
+.cmp .cp{background:var(--pink);border-color:var(--pink);color:#fff;flex-direction:column;font-size:40px;font-weight:800;line-height:1.15}
+.cmp small{font-size:26px;font-weight:700;opacity:.92}
+.cmp .math{font-size:46px}
+.cmp .lk{grid-column:1/-1;background:#e5f6ec;border-color:var(--green)}
+.t2{border-collapse:collapse;font-size:32px;width:100%}
+.t2 td,.t2 th{border:3px solid var(--line);padding:7px 6px;text-align:center;font-weight:700;color:var(--navy)}
+.t2 th{background:#e8f0f9}
+/* probability-lab extras */
+.ctab{border-collapse:separate;border-spacing:8px;width:100%;font-size:50px}
+.ctab th,.ctab td{border:4px solid var(--line);border-radius:16px;padding:10px 12px;text-align:center;font-weight:800;color:var(--navy);background:#fff}
+.ctab th{background:#e8f0f9;font-size:.82em}
+.ctab td.tot{background:#f1f5fa}
+.ctab td.hl{background:#fff1c2;border-color:var(--gold);color:#7a520b}
+.ctab tr.dm{opacity:.28}
+.ctab.sm{font-size:32px;border-spacing:6px}.ctab.sm th,.ctab.sm td{padding:6px 6px;border-width:3px;border-radius:12px}
+</style>
+</head>
+<body>
+<div id="rotate"><div style="font-size:90px">📱↻</div>Please turn the screen to landscape</div>
+<div id="stage">
+  <div id="top"><div class="brand">PROBABILITY LAB</div><div id="tabs"></div><button id="fs" title="Full screen (F)" onclick="toggleFs()">⛶</button></div>
+  <div id="prog"><div id="fill"></div></div>
+  <div id="bar"><div class="kick" id="kick"></div><div id="pills"></div></div>
+  <div id="pane"></div>
+  <div id="foot"><button class="nav back" id="back" onclick="go(-1)">◀ Back</button><span class="keyhint">← → or Space</span><button class="nav next" id="next" onclick="go(1)">Next ▶</button></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fr=(a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+const nCr=(n,r)=>`<span class="npr"><sup>${n}</sup><span>C</span><sub>${r}</sub></span>`;
+const I=s=>`<i>${s}</i>`;
+const f2=x=>x.toFixed(2),f3=x=>x.toFixed(3),f4=x=>x.toFixed(4);
+const pct=(x,d=1)=>(100*x).toFixed(d)+'%';
+const comb=(n,r)=>{if(r<0||r>n)return 0;r=Math.min(r,n-r);let v=1;for(let i=0;i<r;i++)v=v*(n-i)/(i+1);return v};
+const binP=(n,p,x)=>comb(n,x)*Math.pow(p,x)*Math.pow(1-p,n-x);
+const poiP=(l,x)=>{let v=Math.exp(-l);for(let i=1;i<=x;i++)v*=l/i;return v};
+const phi=z=>Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);
+function Phi(z){if(z<=-8)return 0;if(z>=8)return 1;const N=2000,a=-8,h=(z-a)/N;let s=phi(a)+phi(z);for(let i=1;i<N;i++)s+=phi(a+i*h)*(i%2?4:2);return s*h/3}
+const tile=(l,v,c='')=>`<div class="stc ${c}"><small>${l}</small><b>${v}</b></div>`;
+const rng=(id,label,val,min,max,step,fn,disp)=>`<div class="rng"><div class="t"><span>${label}</span><b id="${id}v">${disp}</b></div><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" oninput="${fn}(this.value)"></div>`;
+const cbox=(inner,st='')=>`<div class="cbox" style="${st}">${inner}</div>`;
+const ticks7=(mu,sg)=>[-3,-2,-1,0,1,2,3].map(k=>mu+k*sg);
+/* ---------- step reveal question ---------- */
+function Q(key,d,vis){const s=S.q[key]||(S.q[key]={k:0,g:null}),n=d.steps.length,done=s.k>=n;
+ const guess=d.g?`<div class="tag" style="text-align:center;font-size:32px;margin:0">Our guess?</div><div class="opts" style="gap:14px">${d.g.o.map((x,j)=>{let c='opt';if(done){if(j===d.g.ok)c+=' ok';else if(s.g===j)c+=' bad'}else if(s.g===j)c+=' sel';
+   return `<button class="${c}" style="font-size:38px;min-width:0;padding:10px 26px" onclick="S.q['${key}'].g=${j};render()">${x}</button>`}).join('')}</div>`:'';
+ const lines=d.steps.slice(0,s.k).map((h,j)=>`<div class="stp ${j===n-1?'last':''}"><span class="tg">${d.tg?d.tg[j]:(j===n-1?(d.lab||'Answer'):'Step '+(j+1))}</span><div class="math">${h}</div></div>`).join('');
+ const btns=`<div class="advbtn"><button class="btn" ${done?'disabled':''} onclick="S.q['${key}'].k++;render()">Show next step</button><button class="btn ghost" onclick="S.q['${key}']={k:0,g:null};render()">Reset</button></div>`;
+ if(vis)return `<div class="advbox"><div class="advq" style="font-size:44px">${d.q}</div><div class="qrow"><div class="qvis">${vis}${guess}</div><div class="qsteps">${lines}${btns}</div></div></div>`;
+ return `<div class="advbox"><div class="advq">${d.q}</div>${guess}${lines}${btns}</div>`}
+
+let POST=null;
+const S={q:{},gp:{},tr:[],cg:0,wh:{}};
+const Pf=x=>`${I('P')}(${x})`;
+const Ac=s=>`${I(s)}′`;
+const AND=' ∩ ',OR=' ∪ ',GV=' | ';
+const nA=a=>`n(${I(a)})`;
+
+/* ---------- guess pane ---------- */
+function gpAns(key,k,ok){const s=S.gp[key]||(S.gp[key]={ok:false,w:[]});if(k===ok)s.ok=true;else if(!s.w.includes(k))s.w.push(k);render()}
+function gp(key,txt,sub,opts,ok,mOk,mBad,fs,data){const s=S.gp[key]||(S.gp[key]={ok:false,w:[]});
+ return `<div class="think" style="gap:${data?18:28}px"><div class="scn" style="font-size:${data?50:(fs||60)}px;padding:${data?'16px 40px':'30px 50px'}">${txt}</div>${data?`<div style="width:1000px">${data}</div>`:''}<div class="tsub" style="font-size:${data?42:52}px">${sub}</div>
+  <div class="opts">${opts.map((n,k)=>`<button class="opt ${s.ok&&k===ok?'ok':(s.w.includes(k)?'bad':'')}" style="font-size:${data?44:52}px;${data?'padding:14px 40px':''}" ${s.ok?'disabled':''} onclick="gpAns('${key}',${k},${ok})">${n}</button>`).join('')}</div>
+  <div class="msg" style="font-size:${data?38:42}px;min-height:${data?84:110}px;max-width:1700px;color:${s.ok?'var(--green)':'var(--red)'}">${s.ok?'✔ '+mOk:(s.w.length?mBad:'')}</div></div>`}
+
+/* ---------- contingency table ---------- */
+const CT=[[60,40,100],[30,70,100],[90,110,200]];
+function ctab(mode,sm,dim){
+ const hd=['Bought','Not bought','Total'],rn=['Had a coupon','No coupon','Total'];
+ const hl=(r,c)=>mode==='C'?r===0:mode==='N'?r===1:mode==='B'?c===0:mode==='X'?c===1:mode==='CB'?(r===0&&c===0):false;
+ const dm=r=>dim&&((mode==='C'&&r!==0)||(mode==='N'&&r!==1));
+ return `<table class="ctab ${sm?'sm':''}"><tr><th></th>${hd.map(h=>`<th>${h}</th>`).join('')}</tr>${rn.map((n,r)=>`<tr class="${dm(r)?'dm':''}"><th>${n}</th>${CT[r].map((v,c)=>`<td class="${hl(r,c)?'hl':''} ${(r===2||c===2)?'tot':''}">${v}</td>`).join('')}</tr>`).join('')}</table>`}
+
+/* ---------- small info table and charger picture ---------- */
+const RT=(h,rows)=>cbox(`<table class="ctab sm"><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((x,i)=>i?`<td>${x}</td>`:`<th>${x}</th>`).join('')}</tr>`).join('')}</table>`);
+const CHG=cbox(`<svg width="790" height="250" viewBox="0 0 790 250" xmlns="http://www.w3.org/2000/svg" style="display:block">${[...Array(20).keys()].map(i=>{const r=Math.floor(i/10),c=i%10,bad=i<4;return `<circle cx="${45+c*77}" cy="${52+r*84}" r="31" style="fill:var(${bad?'--pink':'--blue'})"/><text x="${45+c*77}" y="${64+r*84}" font-size="32" font-weight="800" text-anchor="middle" fill="#fff">${bad?'✗':'✓'}</text>`}).join('')}<text x="395" y="232" font-size="30" font-weight="800" text-anchor="middle" style="fill:var(--navy)">20 chargers: 16 good ✓, 4 defective ✗</text></svg>`);
+
+const SUPT=RT(['Supplier','Share of phones','Defective rate'],[['A','50%','2%'],['B','30%','3%'],['C','20%','5%']]);
+/* ---------- Venn diagram ---------- */
+function vennSvg(w){const h=Math.round(w*0.52);
+ return `<svg width="${w}" height="${h}" viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg" style="display:block">
+ <rect x="10" y="10" width="980" height="500" rx="26" fill="#fff" stroke="#d3deea" stroke-width="5"/>
+ <circle cx="390" cy="280" r="205" style="fill:var(--blue);fill-opacity:.32;stroke:var(--blue)" stroke-width="6"/>
+ <circle cx="610" cy="280" r="205" style="fill:var(--pink);fill-opacity:.32;stroke:var(--pink)" stroke-width="6"/>
+ <text x="290" y="56" text-anchor="middle" font-size="40" font-weight="800" style="fill:var(--blue)">Had a coupon</text>
+ <text x="710" y="56" text-anchor="middle" font-size="40" font-weight="800" style="fill:var(--pink)">Bought</text>
+ <g font-weight="800" text-anchor="middle" style="fill:var(--navy)"><text x="285" y="300" font-size="84">40</text><text x="500" y="300" font-size="84">60</text><text x="715" y="300" font-size="84">30</text></g>
+ <g font-weight="700" font-size="28" text-anchor="middle" style="fill:var(--muted)"><text x="285" y="345">coupon only</text><text x="500" y="345">both</text><text x="715" y="345">bought only</text></g>
+ <text x="960" y="440" text-anchor="end" font-size="64" font-weight="800" style="fill:var(--navy)">70</text><text x="960" y="482" text-anchor="end" font-size="28" font-weight="700" style="fill:var(--muted)">neither</text></svg>`}
+
+/* ---------- probability tree ---------- */
+const SUP=[['A',.5,.02],['B',.3,.03],['C',.2,.05]];
+function treeSvg(o){const full=!o.vis,W=full?1500:830,H=full?520:470;
+ const ys=full?[95,260,425]:[90,235,380],rx=full?50:30,sx=full?430:250,lx=full?880:480,fs=full?38:30,cy=H/2;
+ const rv=o.rev||[0,1,2];const T=(x,y,t,ex='')=>`<text x="${x}" y="${y}" font-size="${fs}" font-weight="800" ${ex} style="fill:var(--navy)">${t}</text>`;
+ let g=`<circle cx="${rx}" cy="${cy}" r="14" style="fill:var(--navy)"/>`;
+ SUP.forEach(([n,p,d],i)=>{const y=ys[i];
+  g+=`<line x1="${rx}" y1="${cy}" x2="${sx-34}" y2="${y}" stroke="#7a8da6" stroke-width="5"/>`;
+  {const t=0.56,lx0=rx+(sx-34-rx)*t,ly0=cy+(y-cy)*t;g+=T(lx0-(i===1?0:18),i===2?ly0+fs+8:ly0-16,p.toFixed(2),'text-anchor="middle"')}
+  g+=`<circle cx="${sx}" cy="${y}" r="34" style="fill:var(--blue)"/><text x="${sx}" y="${y+fs*0.36}" font-size="${fs}" font-weight="800" text-anchor="middle" fill="#fff">${n}</text>`;
+  if(rv.includes(i)){
+   const yd=full?y-45:y,yg=y+45;
+   g+=`<line x1="${sx+34}" y1="${y}" x2="${lx-14}" y2="${yd}" stroke="#7a8da6" stroke-width="5"/>`;
+   if(!full)g+=T((sx+lx)/2+10,yd-14,d.toFixed(2),'text-anchor="middle"');
+   const prod=(p*d).toFixed(3);
+   g+=`<text x="${lx}" y="${yd+fs*0.36}" font-size="${fs}" font-weight="800"><tspan style="fill:var(--pink)">Defective</tspan><tspan style="fill:var(--navy)"> ${full?p.toFixed(2)+' × '+d.toFixed(2)+' = ':''}</tspan><tspan style="fill:var(--pink)">${prod}</tspan></text>`;
+   if(full){const gd=(1-d).toFixed(2),gp2=(p*(1-d)).toFixed(3);
+    g+=`<line x1="${sx+34}" y1="${y}" x2="${lx-14}" y2="${yg}" stroke="#b9c6d6" stroke-width="5"/>`;
+    g+=`<text x="${lx}" y="${yg+fs*0.36}" font-size="${fs}" font-weight="800" style="fill:var(--muted)">Good ${p.toFixed(2)} × ${gd} = ${gp2}</text>`}
+  }});
+ if(!full)g+=`<text x="30" y="${H-10}" font-size="24" font-weight="700" style="fill:var(--muted)">Branches of good phones are not shown</text>`;
+ return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="display:block">${g}</svg>`}
+const TREEV=cbox(treeSvg({vis:true}));
+function trv(i){const j=S.tr.indexOf(i);j<0?S.tr.push(i):S.tr.splice(j,1);render()}
+
+/* ---------- prior / posterior bars ---------- */
+const PD=SUP.reduce((a,[n,p,d])=>a+p*d,0),POST_=SUP.map(([n,p,d])=>p*d/PD);
+function updPane(){const bar=(v,c,t)=>`<div style="display:flex;align-items:center;gap:16px"><div style="width:${Math.round(v/0.5*820)}px;height:54px;border-radius:12px;background:var(${c});color:#fff;font-size:36px;font-weight:800;display:flex;align-items:center;justify-content:flex-end;padding-right:14px;box-sizing:border-box">${t}</div></div>`;
+ return `<div class="box" style="gap:16px"><div class="leg" style="gap:44px"><span>Before: supplier's share of all phones</span><span class="th">After: share among defective phones</span></div>
+ ${SUP.map(([n,p,d],i)=>`<div style="display:flex;align-items:center;gap:26px"><div style="width:320px;font-size:46px;font-weight:800;color:var(--navy);text-align:right;white-space:nowrap">Supplier ${n}</div><div style="display:flex;flex-direction:column;gap:8px">${bar(p,'--blue',pct(p))}${bar(POST_[i],'--pink',pct(POST_[i]))}</div></div>`).join('')}
+ <div class="bubble" style="font-size:48px;padding:14px 40px;align-self:center">A defective phone is more likely to come from C, because C has the highest defect rate</div></div>`}
+
+/* ================= module 0 : basics ================= */
+const P=[];
+P[0]=[
+ ()=>`<div class="box" style="align-items:center;gap:26px"><div class="qtext" style="font-size:62px">A store had <b>200 customers</b> today.<br>Pick <b>one customer</b> at random.</div>
+  <div class="cards" style="gap:26px">${[['🎲','Experiment','Pick one customer','c-blue'],['🧺','Sample space',`${I('S')} = all 200 customers`,'c-teal'],['🎯','Event',`${I('A')} = customers who bought (90)`,'c-pink']].map(([e,t,a,c])=>`<div class="card ${c}" style="width:560px;padding:24px"><div style="font-size:96px;line-height:1.1">${e}</div><div class="cardtitle" style="font-size:58px">${t}</div><div class="tag" style="font-size:38px;color:var(--navy);margin:8px 0 0">${a}</div></div>`).join('')}</div>
+  <div class="bubble" style="font-size:62px;padding:16px 44px"><span class="math">${Pf(I('A'))} = ${fr(nA('A'),nA('S'))}</span></div></div>`,
+ ()=>`<div class="box" style="gap:20px;align-items:center"><div class="qnote" style="font-size:46px;color:var(--navy);line-height:1.2">A coupon was sent to some customers.<br>The table shows who <b>had a coupon</b> and who <b>bought</b></div>${cbox(ctab('',false),'width:1400px')}<div class="bubble" style="font-size:46px;padding:14px 40px">Each cell is a count. Probability = count ÷ 200</div></div>`,
+ ()=>Q('p1',{q:`A customer is picked at random. ${Pf('bought')} = ?`,tg:['Formula','Values','Answer'],steps:[
+   `${Pf(I('A'))} = ${fr(nA('A'),nA('S'))}`,
+   `${nA('A')} = 90, &nbsp;${nA('S')} = 200`,
+   `${Pf('bought')} = ${fr(90,200)} = <b>0.45</b>`]},cbox(ctab('B',true))),
+ ()=>Q('p2',{q:`20 chargers, 4 defective. Pick 3. ${Pf('no defective')} = ?`,g:{o:['About 5%','About 49%','About 90%'],ok:1},tg:['Formula','Counting','Counting','Answer','Link'],steps:[
+   `${Pf(I('A'))} = ${fr(nA('A'),nA('S'))}`,
+   `${nA('S')} = ${nCr(20,3)} = 1140`,
+   `${nA('A')} = ${nCr(16,3)} = 560 &nbsp;(all 3 from the 16 good)`,
+   `${Pf('no defective')} = ${fr(560,1140)} = <b>0.4912</b>`,
+   `Same as ${Pf(I('X')+' = 0')} in the Distribution Lab`]},CHG),
+ ()=>Q('p3',{q:`${Pf('did not buy')} = ?`,tg:['Formula','Calculation','Answer'],steps:[
+   `${Pf(Ac('A'))} = 1 − ${Pf(I('A'))}`,
+   `${Pf('not bought')} = 1 − ${Pf('bought')} = 1 − 0.45`,
+   `= <b>0.55</b> &nbsp;<span style="font-size:.7em">(check: 110 ÷ 200 = 0.55)</span>`]},cbox(ctab('X',true))),
+ ()=>`<div class="box" style="gap:22px"><div class="cards" style="gap:26px">${[
+   ['🚫','Mutually exclusive','Cannot happen together',`${Pf(I('A')+AND+I('B'))} = 0`,'Bought and did not buy','c-blue'],
+   ['🧩','Exhaustive','Together they cover everything',`${Pf(I('A'))} + ${Pf(Ac('A'))} = 1`,'Bought or did not buy','c-pink'],
+   ['📏','Always between 0 and 1','Impossible = 0, certain = 1',`0 ≤ ${Pf(I('A'))} ≤ 1`,'Never negative, never above 1','c-teal']].map(([e,t,a,f,x,c])=>`<div class="card ${c}" style="width:570px;padding:24px"><div style="font-size:90px;line-height:1.1">${e}</div><div class="cardtitle" style="font-size:50px;line-height:1.1">${t}</div><div class="tag" style="font-size:34px;color:var(--navy);margin:8px 0">${a}</div><div class="math" style="font-size:52px;margin:6px 0">${f}</div><div class="tag" style="font-size:32px;margin:0">${x}</div></div>`).join('')}</div></div>`
+];
+
+/* ================= module 1 : addition ================= */
+P[1]=[
+ ()=>gp('a0',`Pick one customer. What is the chance the customer <b>had a coupon OR bought</b>?`,'Our guess?',['About 50%','About 65%','About 95%'],1,`Adding 0.50 + 0.45 gives 0.95, but 60 customers are counted twice. The correct answer is 0.65.`,'Look at the table again. Some customers did both.',60,cbox(ctab('',true))),
+ ()=>`<div class="xrow"><div style="flex:none">${cbox(vennSvg(1000))}</div><div class="xside">${tile('Had a coupon',`${fr(100,200)} = 0.50`)}${tile('Bought',`${fr(90,200)} = 0.45`)}${tile('Both',`${fr(60,200)} = 0.30`,'')}<div class="msg warn" style="font-size:34px;min-height:0">The 60 who did both are in both circles. Adding the two circles counts them twice.</div></div></div>`,
+ ()=>Q('a1',{q:`${Pf(I('C')+OR+I('B'))} &nbsp;(coupon <b>or</b> bought)`,tg:['Formula','Values','Calculation','Check'],steps:[
+   `${Pf(I('A')+OR+I('B'))} = ${Pf(I('A'))} + ${Pf(I('B'))} − ${Pf(I('A')+AND+I('B'))}`,
+   `${Pf(I('C'))} = 0.50, &nbsp;${Pf(I('B'))} = 0.45, &nbsp;${Pf(I('C')+AND+I('B'))} = 0.30`,
+   `${Pf(I('C')+OR+I('B'))} = 0.50 + 0.45 − 0.30 = <b>0.65</b>`,
+   `Count: ${fr('40 + 60 + 30',200)} = ${fr(130,200)} = 0.65`]},cbox(vennSvg(800))),
+ ()=>Q('a2',{q:`A customer buys exactly one item: shirt 0.25, jeans 0.35, shoes 0.15. ${Pf('shirt or jeans')} = ?`,tg:['Rule','Formula','Calculation','Extra'],steps:[
+   `One item only, so ${Pf(I('A')+AND+I('B'))} = 0`,
+   `${Pf(I('A')+OR+I('B'))} = ${Pf(I('A'))} + ${Pf(I('B'))}`,
+   `${Pf('shirt or jeans')} = 0.25 + 0.35 = <b>0.60</b>`,
+   `${Pf('some other item')} = 1 − (0.25 + 0.35 + 0.15) = <b>0.25</b>`]}),
+ ()=>Q('a3',{q:`Loan applicants: ${Pf(I('S'))} = 0.60 salaried, ${Pf(I('L'))} = 0.40 have another loan, ${Pf(I('S')+AND+I('L'))} = 0.25. Find ${Pf('salaried or another loan')} and ${Pf('neither')}.`,tg:['Formula','Calculation','Formula','Answer'],steps:[
+   `${Pf(I('S')+OR+I('L'))} = ${Pf(I('S'))} + ${Pf(I('L'))} − ${Pf(I('S')+AND+I('L'))}`,
+   `${Pf(I('S')+OR+I('L'))} = 0.60 + 0.40 − 0.25 = <b>0.75</b>`,
+   `${Pf('neither')} = 1 − ${Pf(I('S')+OR+I('L'))}`,
+   `${Pf('neither')} = 1 − 0.75 = <b>0.25</b>`]},RT(['Event','Chance'],[['Salaried','0.60'],['Another loan','0.40'],['Both','0.25']]))
+];
+
+/* ================= module 2 : conditional ================= */
+function redPane(){const k=S.cg,G=[['All customers',200,90,Pf(I('B')),'bought'],['Coupon holders',100,60,Pf(I('B')+GV+I('C')),'bought given coupon'],['No-coupon customers',100,30,Pf(I('B')+GV+Ac('C')),'bought given no coupon']][k],p=G[2]/G[1];
+ return `<div class="box" style="gap:16px"><div class="srow" style="gap:14px">${['No condition','Given: had a coupon','Given: no coupon'].map((n,i)=>`<button class="pt ${k===i?'on':''}" onclick="S.cg=${i};render()">${n}</button>`).join('')}</div>
+ <div class="xrow"><div style="flex:none;width:1060px">${cbox(ctab(k===1?'C':k===2?'N':'',false,true))}</div><div class="xside">${tile('Group',`${G[1]} customers`)}${tile('Bought',`${G[2]}`)}<div class="bubble" style="font-size:56px;padding:14px 28px"><span class="math">${G[3]} = ${fr(G[2],G[1])} = <b>${f2(p)}</b></span></div></div></div></div>`}
+P[2]=[
+ ()=>gp('c0',`Overall, <b>45%</b> of customers bought. Among customers who <b>had a coupon</b>, what share bought?`,'Our guess?',['About 30%','About 45%','About 60%'],2,`Among coupon holders it is 60%. Knowing that the customer had a coupon changed the probability from 45% to 60%.`,'Think: only the coupon holders are in the group now.',60,cbox(ctab('',true))),
+ ()=>redPane(),
+ ()=>Q('c1',{q:`${Pf('bought'+GV+'coupon')} and ${Pf('coupon'+GV+'bought')}`,tg:['Formula','Calculation','Formula','Calculation'],steps:[
+   `${Pf(I('B')+GV+I('C'))} = ${fr(Pf(I('B')+AND+I('C')),Pf(I('C')))}`,
+   `${Pf(I('B')+GV+I('C'))} = ${fr('0.30','0.50')} = <b>0.60</b>`,
+   `${Pf(I('C')+GV+I('B'))} = ${fr(Pf(I('B')+AND+I('C')),Pf(I('B')))}`,
+   `${Pf(I('C')+GV+I('B'))} = ${fr('0.30','0.45')} = <b>0.6667</b>`]},cbox(ctab('CB',true))),
+ ()=>Q('c2',{q:`20 chargers, 4 defective. Pick 2 one after another, without replacement. ${Pf('both defective')} = ?`,g:{o:['0.0316','0.0400','0.2000'],ok:0},tg:['Formula','Values','Calculation','Check'],steps:[
+   `${Pf(I('A')+AND+I('B'))} = ${Pf(I('A'))} · ${Pf(I('B')+GV+I('A'))}`,
+   `${Pf(I('A'))} = ${fr(4,20)}, &nbsp;${Pf(I('B')+GV+I('A'))} = ${fr(3,19)} &nbsp;<span style="font-size:.6em">(one defective is gone)</span>`,
+   `${Pf('both')} = ${fr(4,20)} × ${fr(3,19)} = ${fr(12,380)} = <b>0.0316</b>`,
+   `Counting: ${fr(nCr(4,2),nCr(20,2))} = ${fr(6,190)} = 0.0316`]},CHG),
+ ()=>Q('c3',{q:`Are <b>having a coupon</b> and <b>buying</b> independent?`,tg:['Rule','Calculation','Compare','Answer'],steps:[
+   `Independent if ${Pf(I('C')+AND+I('B'))} = ${Pf(I('C'))} · ${Pf(I('B'))}`,
+   `${Pf(I('C'))} · ${Pf(I('B'))} = 0.50 × 0.45 = 0.225`,
+   `${Pf(I('C')+AND+I('B'))} = 0.30, &nbsp;and 0.30 ≠ 0.225`,
+   `<b>Dependent.</b> Coupon holders buy more often`]},cbox(ctab('',true))),
+ ()=>Q('c4',{q:`Two machines work independently. ${Pf(I('A')+' fails')} = 0.10, ${Pf(I('B')+' fails')} = 0.20. Find ${Pf('both fail')} and ${Pf('at least one fails')}.`,g:{o:['0.02 and 0.28','0.02 and 0.30','0.30 and 0.02'],ok:0},tg:['Formula','Calculation','Formula','Answer'],steps:[
+   `Independent: ${Pf(I('A')+AND+I('B'))} = ${Pf(I('A'))} · ${Pf(I('B'))}`,
+   `${Pf('both fail')} = 0.10 × 0.20 = <b>0.02</b>`,
+   `${Pf('at least one')} = 1 − ${Pf('none fails')} = 1 − ${Pf(Ac('A'))} · ${Pf(Ac('B'))}`,
+   `= 1 − (0.90)(0.80) = 1 − 0.72 = <b>0.28</b>`]}),
+ ()=>`<div class="box" style="gap:20px"><div class="qnote" style="font-size:46px;color:var(--navy)">20 chargers, 4 defective. Pick 2 and ask ${Pf('both defective')}</div><div class="cards" style="gap:24px">${[
+   ['With replacement','Put the first back','Independent',`${fr(4,20)} × ${fr(4,20)}`,'0.0400','c-blue'],
+   ['Without replacement','Keep the first out','Dependent',`${fr(4,20)} × ${fr(3,19)}`,'0.0316','c-pink'],
+   ['Large lot, no replacement','2000 chargers, 400 defective','Almost independent',`${fr(400,2000)} × ${fr(399,1999)}`,'0.0399','c-teal']].map(([t,a,b,f,r,c])=>`<div class="card ${c}" style="width:570px;padding:20px"><div class="cardtitle" style="font-size:44px;line-height:1.1">${t}</div><div class="tag" style="font-size:30px;color:var(--navy);margin:6px 0">${a}</div><div class="tag" style="font-size:34px;margin:0 0 6px">${b}</div><div class="math" style="font-size:52px;margin:6px 0">${f}</div><div class="bignum" style="font-size:84px">${r}</div></div>`).join('')}</div>
+  <div class="bubble" style="font-size:46px;padding:14px 40px;align-self:center">Binomial needs independent trials with the same ${I('p')}</div></div>`
+];
+
+/* ================= module 3 : total probability ================= */
+P[3]=[
+ ()=>gp('t0',`A firm buys phones from 3 suppliers. Pick one phone. Chance it is <b>defective</b>?`,'Our guess?',['About 1%','About 3%','About 10%'],1,`Each rate is weighted by the supplier's share. The answer is 2.9%.`,'The overall rate must lie between 2% and 5%.',52,SUPT),
+ ()=>`<div class="box" style="gap:10px;align-items:center">${cbox(treeSvg({rev:S.tr}))}<div class="srow" style="gap:14px">${SUP.map(([n],i)=>`<button class="pt ${S.tr.includes(i)?'on':''}" onclick="trv(${i})">Supplier ${n}</button>`).join('')}</div><div class="msg" style="font-size:40px;min-height:56px">${S.tr.length===3?`Defective phones: 0.010 + 0.009 + 0.010 = 0.029`:'Tap each supplier to open its branches'}</div></div>`,
+ ()=>Q('tp1',{q:`A phone is picked at random. ${Pf(I('D'))} = ?`,tg:['Formula','Calculation','Calculation','Answer'],steps:[
+   `${Pf(I('D'))} = Σ ${Pf(I('A')+'<sub>i</sub>')} · ${Pf(I('D')+GV+I('A')+'<sub>i</sub>')}`,
+   `= 0.50 × 0.02 + 0.30 × 0.03 + 0.20 × 0.05`,
+   `${Pf(I('D'))} = 0.010 + 0.009 + 0.010`,
+   `${Pf(I('D'))} = <b>0.029</b> &nbsp;(2.9%)`]},TREEV),
+ ()=>Q('tp2',{q:`70% of a bank's customers are salaried (default chance 4%), 30% are self-employed (default chance 10%). ${Pf('default')} = ?`,g:{o:['About 3%','About 6%','About 10%'],ok:1},tg:['Formula','Calculation','Answer'],steps:[
+   `${Pf(I('D'))} = ${Pf(I('S'))} · ${Pf(I('D')+GV+I('S'))} + ${Pf(I('E'))} · ${Pf(I('D')+GV+I('E'))}`,
+   `${Pf(I('D'))} = (0.70)(0.04) + (0.30)(0.10) = 0.028 + 0.030`,
+   `${Pf(I('D'))} = <b>0.058</b> &nbsp;(5.8%)`]})
+];
+
+/* ================= module 4 : bayes ================= */
+P[4]=[
+ ()=>gp('b0',`A phone is found <b>defective</b>. Among defective phones, is supplier C's share still 20%?`,'Our guess?',['Lower than 20%','Still 20%','Higher than 20%'],2,`C has the highest defect rate, so C's share among defective phones rises to 34.5%.`,'Which supplier has the most defective phones for its size?',54,SUPT),
+ ()=>updPane(),
+ ()=>Q('by1',{q:`A phone is defective. ${Pf('it came from C'+GV+'defective')} = ?`,tg:['Formula','Numerator','Denominator','Answer'],steps:[
+   `${Pf(I('A')+'<sub>i</sub>'+GV+I('D'))} = ${fr(Pf(I('A')+'<sub>i</sub>')+' · '+Pf(I('D')+GV+I('A')+'<sub>i</sub>'),'Σ '+Pf(I('A')+'<sub>j</sub>')+' · '+Pf(I('D')+GV+I('A')+'<sub>j</sub>'))}`,
+   `${Pf(I('C'))} · ${Pf(I('D')+GV+I('C'))} = 0.20 × 0.05 = 0.010`,
+   `${Pf(I('D'))} = 0.010 + 0.009 + 0.010 = 0.029`,
+   `${Pf(I('C')+GV+I('D'))} = ${fr('0.010','0.029')} = <b>${f4(POST_[2])}</b>`]},TREEV),
+ ()=>Q('by2',{q:`A test machine flags 95% of defective items and wrongly flags 4% of good items. 2% of items are defective. An item is flagged. ${Pf('defective'+GV+'flagged')} = ?`,g:{o:['About 33%','About 66%','About 95%'],ok:0},tg:['Formula','Numerator','Denominator','Answer'],steps:[
+   `${Pf(I('D')+GV+I('F'))} = ${fr(Pf(I('D'))+' · '+Pf(I('F')+GV+I('D')),Pf(I('F')))}`,
+   `${Pf(I('D'))} · ${Pf(I('F')+GV+I('D'))} = 0.02 × 0.95 = 0.0190`,
+   `${Pf(I('F'))} = 0.0190 + 0.98 × 0.04 = 0.0582`,
+   `${Pf(I('D')+GV+I('F'))} = ${fr('0.0190','0.0582')} = <b>0.3265</b> &nbsp;(about 33%)`]},RT(['Item','Share','Flagged'],[['Defective','2%','95%'],['Good','98%','4%']])),
+ ()=>`<div class="box" style="gap:16px;align-items:center"><div class="qnote" style="font-size:44px;color:var(--navy)">Same test machine, on <b>10,000</b> items</div>
+  <div class="cards" style="gap:40px"><div class="card c-pink" style="width:700px;padding:14px"><div class="cardtitle" style="font-size:54px">200 defective</div><div class="tag" style="font-size:34px;margin:0">2% of 10,000</div></div><div class="card c-blue" style="width:700px;padding:14px"><div class="cardtitle" style="font-size:54px">9,800 good</div><div class="tag" style="font-size:34px;margin:0">98% of 10,000</div></div></div>
+  <div class="cards" style="gap:20px">${[['190','flagged ✔ (95%)','c-pink'],['10','missed','c-pink'],['392','flagged by mistake (4%)','c-blue'],['9,408','passed','c-blue']].map(([n,t,c])=>`<div class="card ${c}" style="width:420px;padding:10px"><div class="bignum" style="font-size:80px">${n}</div><div class="tag" style="font-size:30px;margin:0">${t}</div></div>`).join('')}</div>
+  <div class="bubble" style="font-size:50px;padding:12px 40px"><span class="math">Flagged: 190 + 392 = 582 &nbsp;→&nbsp; ${Pf('defective'+GV+'flagged')} = ${fr(190,582)} = <b>${f4(190/582)}</b></span></div></div>`,
+ ()=>Q('by3',{q:`Bank customers: 70% salaried (default chance 4%), 30% self-employed (10%). A customer has defaulted. ${Pf('self-employed'+GV+'default')} = ?`,g:{o:['30%','About 52%','About 90%'],ok:1},tg:['Formula','Numerator','Denominator','Answer','Meaning'],steps:[
+   `${Pf(I('E')+GV+I('D'))} = ${fr(Pf(I('E'))+' · '+Pf(I('D')+GV+I('E')),Pf(I('D')))}`,
+   `${Pf(I('E'))} · ${Pf(I('D')+GV+I('E'))} = 0.30 × 0.10 = 0.030`,
+   `${Pf(I('D'))} = 0.70 × 0.04 + 0.30 × 0.10 = 0.058`,
+   `${Pf(I('E')+GV+I('D'))} = ${fr('0.030','0.058')} = <b>${f4(0.03/0.058)}</b>`,
+   `Self-employed: 30% of customers, but 51.7% of defaulters`]},RT(['Customer','Share','Defaults'],[['Salaried','70%','4%'],['Self-employed','30%','10%']]))
+];
+
+/* ================= module 5 : which rule ================= */
+const WH=[
+ {t:`Chance that a customer <b>bought OR had a coupon</b>.`,a:0,r:'Either of two events: add, then subtract the overlap.'},
+ {t:`Among customers who <b>had a coupon</b>, the chance of buying.`,a:1,r:'"Among those who…" narrows the group. This is conditional.'},
+ {t:`Two machines work independently. Chance that <b>both</b> fail.`,a:2,r:'Both events together: multiply.'},
+ {t:`Three suppliers have different defect rates. Chance that a <b>random phone</b> is defective.`,a:3,r:'Weight each supplier by its share, then add.'},
+ {t:`A phone is found <b>defective</b>. Chance that it came from supplier C.`,a:4,r:'The source is asked after the result is known. This is Bayes.'},
+ {t:`Two chargers are drawn <b>without replacement</b>. Chance that <b>both</b> are defective.`,a:2,r:'Both together, and the second chance depends on the first.'}
+];
+const WN=['Addition','Conditional','Multiplication','Total','Bayes'];
+function whAns(i,k){const s=S.wh[i]||(S.wh[i]={ok:false,w:[]});if(k===WH[i].a)s.ok=true;else if(!s.w.includes(k))s.w.push(k);render()}
+function whPane(i){const w=WH[i],s=S.wh[i]||(S.wh[i]={ok:false,w:[]});
+ return `<div class="think" style="gap:30px"><div class="scn">${w.t}</div><div class="tsub" style="font-size:52px">Which rule?</div>
+  <div class="opts" style="gap:20px">${WN.map((n,k)=>`<button class="opt ${s.ok&&k===w.a?'ok':(s.w.includes(k)?'bad':'')}" style="font-size:44px;min-width:0;padding:22px 34px" ${s.ok?'disabled':''} onclick="whAns(${i},${k})">${n}</button>`).join('')}</div>
+  <div class="msg" style="font-size:44px;min-height:70px;color:${s.ok?'var(--green)':'var(--red)'}">${s.ok?'✔ '+w.r:(s.w.length?'Not this one. Think again.':'')}</div></div>`}
+P[5]=WH.map((_,i)=>()=>whPane(i));
+
+/* ================= module 6 : summary ================= */
+const Ai=I('A')+'<sub>i</sub>',Aj=I('A')+'<sub>j</sub>';
+P[6]=[
+ ()=>{const F=[
+  ['Probability',`${Pf(I('A'))} = ${fr(nA('A'),nA('S'))}`],
+  ['Complement',`${Pf(Ac('A'))} = 1 − ${Pf(I('A'))}`],
+  ['Addition',`${Pf(I('A')+OR+I('B'))} = ${Pf(I('A'))} + ${Pf(I('B'))} − ${Pf(I('A')+AND+I('B'))}`],
+  ['Conditional',`${Pf(I('A')+GV+I('B'))} = ${fr(Pf(I('A')+AND+I('B')),Pf(I('B')))}`],
+  ['Multiplication',`${Pf(I('A')+AND+I('B'))} = ${Pf(I('A'))} · ${Pf(I('B')+GV+I('A'))}`],
+  ['Independent events',`${Pf(I('A')+AND+I('B'))} = ${Pf(I('A'))} · ${Pf(I('B'))}`],
+  ['Total probability',`${Pf(I('D'))} = Σ ${Pf(Ai)} · ${Pf(I('D')+GV+Ai)}`],
+  ['Bayes',`${Pf(Ai+GV+I('D'))} = ${fr(Pf(Ai)+' · '+Pf(I('D')+GV+Ai),'Σ '+Pf(Aj)+' · '+Pf(I('D')+GV+Aj))}`]];
+  return `<div class="box"><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%">${F.map(([n,f],i)=>`<div style="background:#fff;border:4px solid var(--line);border-radius:20px;padding:6px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:152px"><div style="font-size:30px;font-weight:800;color:${['var(--blue)','var(--pink)'][i%2]}">${n}</div><div class="math" style="font-size:40px">${f}</div></div>`).join('')}</div></div>`},
+ ()=>`<div class="box" style="gap:24px"><div class="cards" style="gap:26px">${[
+   ['🎯','Binomial','Independent trials: multiply the chances. The ways of getting x successes are counted by nCx','c-blue'],
+   ['🔁','No replacement','The trials become dependent. Use conditional probability','c-pink'],
+   ['📊','Distributions','Give the probability of every value of X, with its mean and variance','c-teal']].map(([e,t,a,c])=>`<div class="card ${c}" style="width:560px;padding:26px 24px"><div style="font-size:100px;line-height:1.1">${e}</div><div class="cardtitle" style="font-size:58px">${t}</div><div class="tag" style="font-size:36px;color:var(--navy);margin:8px 0">${a}</div></div>`).join('')}</div>
+  <div class="bubble" style="font-size:54px;padding:18px 44px;align-self:center">Next: Binomial, Poisson and Normal distributions</div></div>`
+];
+
+/* ---------- module definitions ---------- */
+const MODS=[
+ {tab:'Basics',kick:'Basics',st:['Outcomes','Table','Probability','Counting','Complement','Types']},
+ {tab:'Addition',kick:'Addition rule',st:['Think','Venn','Formula','Exclusive','Practice']},
+ {tab:'Conditional',kick:'Conditional probability',st:['Think','Reduce','Formula','Multiply','Independent?','Machines','Replacement']},
+ {tab:'Total',kick:'Total probability',st:['Think','Tree','Formula','Practice']},
+ {tab:'Bayes',kick:'Bayes’ theorem',st:['Think','Update','Formula','Machine','Counts','Practice']},
+ {tab:'Which rule?',kick:'Which rule?',st:['Q1','Q2','Q3','Q4','Q5','Q6']},
+ {tab:'Summary',kick:'Summary',st:['Formulas','Connect']}
+];
+
+/* ---------- engine ---------- */
+let m=0,s=0;
+$('tabs').innerHTML=MODS.map((x,i)=>`<button class="tab" title="${x.tab}" onclick="jump(${i},0)"><i>${i+1}</i><span class="nm">${x.tab}</span></button>`).join('');
+function render(anim){
+ const M=MODS[m];
+ [...$('tabs').children].forEach((t,i)=>t.classList.toggle('on',i===m));
+ $('fill').style.width=((m+1)/MODS.length*100)+'%';
+ $('kick').textContent=M.kick;
+ $('pills').innerHTML=M.st.map((n,i)=>`<button class="pill ${i===s?'on':i<s?'done':''}" onclick="jump(${m},${i})">${n}</button>`).join('');
+ const pane=$('pane');POST=null;pane.innerHTML=P[m][s]();if(POST)POST();
+ if(anim){pane.classList.remove('in');void pane.offsetWidth;pane.classList.add('in')}
+ $('back').disabled=(m===0&&s===0);
+ $('next').textContent=(m===MODS.length-1&&s===M.st.length-1)?'Start again ↺':'Next ▶';
+}
+function jump(a,b){m=a;s=b;render(true)}
+function go(d){
+ if(d>0){if(s<MODS[m].st.length-1)s++;else if(m<MODS.length-1){m++;s=0}else{m=0;s=0}}
+ else{if(s>0)s--;else if(m>0){m--;s=MODS[m].st.length-1}}
+ render(true)}
+document.addEventListener('keydown',e=>{
+ if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+ else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+ else if(e.key==='f'||e.key==='F')toggleFs();
+});
+document.addEventListener('mouseup',()=>{const a=document.activeElement;if(a&&(a.tagName==='BUTTON'||a.type==='range'))setTimeout(()=>a.blur(),0)});
+function toggleFs(){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen()}
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);$('stage').style.transform='scale('+k+')'}
+addEventListener('resize',fit);fit();render(true);
+</script>
+</body>
+</html>
